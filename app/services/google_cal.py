@@ -10,7 +10,7 @@ from app.config import Config
 
 SCOPES = ["openid", "email", "profile"]
 CAL_SCOPES = ["https://www.googleapis.com/auth/calendar.events", "https://www.googleapis.com/auth/userinfo.email"]
-SESSION_COOKIE = "lumen_session"
+SESSION_COOKIE = "clera_session"
 _STATE_TTL = 900
 
 _http = requests.Session()
@@ -37,7 +37,7 @@ def calendar_redirect_uri(request):
 
 
 def _signer():
-    return URLSafeTimedSerializer(Config.SECRET_KEY, salt="lumen-oauth-state")
+    return URLSafeTimedSerializer(Config.SECRET_KEY, salt="clera-oauth-state")
 
 
 def make_state(payload):

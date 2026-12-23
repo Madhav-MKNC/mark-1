@@ -118,7 +118,7 @@ def _openrouter(base64_wav, lang):
             }
             resp = requests.post(
                 f"{OR_BASE}/chat/completions",
-                headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json", "X-Title": "Lumen Assistant"},
+                headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json", "X-Title": "Clera Assistant"},
                 json=body,
                 timeout=60,
             )
@@ -202,7 +202,7 @@ def model_chain(preferred):
 def _chat_raw(key, body):
     resp = requests.post(
         f"{OR_BASE}/chat/completions",
-        headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json", "X-Title": "Lumen Assistant"},
+        headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json", "X-Title": "Clera Assistant"},
         json={"reasoning": {"enabled": False}, **body},
         timeout=90,
     )

@@ -103,7 +103,7 @@
     else root.style.removeProperty('--custom-bg');
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', mode === 'light' ? '#f4f1ea' : '#08090b');
-    try { localStorage.setItem('lumen.appearance', JSON.stringify(a)); } catch {}
+    try { localStorage.setItem('clera.appearance', JSON.stringify(a)); } catch {}
   }
 
   // ---------- api ----------
@@ -173,7 +173,7 @@
   // ---------- boot / auth ----------
   async function boot() {
     try {
-      const saved = localStorage.getItem('lumen.appearance');
+      const saved = localStorage.getItem('clera.appearance');
       if (saved) { try { applyAppearance({ ...defaultAppearance(), ...JSON.parse(saved) }); } catch {} }
       state.data = await api('/api/bootstrap');
       applyAppearance(appearance());
@@ -194,7 +194,7 @@
       <div class="signin">
         <div class="signin-card surface">
           <div class="brand-mark"><span></span></div>
-          <h1>Lumen</h1>
+          <h1>Clera</h1>
           <p>Your private space for notes, todos, reminders and calendar.</p>
           <a class="btn primary google" href="/api/auth/google">${icon('google', 18)}<span>Continue with Google</span></a>
           <span class="signin-foot">Each account has its own private workspace.</span>
@@ -236,16 +236,16 @@
     const check = () => {
       if (!state.data) return;
       let fired = [];
-      try { fired = JSON.parse(localStorage.getItem('lumen.reminded') || '[]'); } catch {}
+      try { fired = JSON.parse(localStorage.getItem('clera.reminded') || '[]'); } catch {}
       const now = Date.now();
       const due = state.data.items.filter((i) => !i.completed && i.reminderAt && !fired.includes(i.id) && new Date(i.reminderAt).getTime() <= now && new Date(i.reminderAt).getTime() > now - 24 * 3600 * 1000);
       if (!due.length) return;
       for (const item of due) {
         fired.push(item.id);
-        if ('Notification' in window && Notification.permission === 'granted') new Notification('Lumen reminder', { body: item.title, tag: item.id });
+        if ('Notification' in window && Notification.permission === 'granted') new Notification('Clera reminder', { body: item.title, tag: item.id });
         toast(`Reminder: ${item.title}`);
       }
-      try { localStorage.setItem('lumen.reminded', JSON.stringify(fired.slice(-300))); } catch {}
+      try { localStorage.setItem('clera.reminded', JSON.stringify(fired.slice(-300))); } catch {}
     };
     check();
     reminderTimer = setInterval(check, 20000);
@@ -260,7 +260,7 @@
         <aside class="sidebar surface">
           <div class="brand">
             <div class="brand-mark"><span></span></div>
-            <div><div class="brand-name">Lumen</div><div class="brand-sub">Personal space</div></div>
+            <div><div class="brand-name">Clera</div><div class="brand-sub">Personal space</div></div>
           </div>
           <nav class="nav" id="nav"></nav>
           <div class="sidebar-footer">
@@ -774,7 +774,7 @@
       });
     } else dl.appendChild(emptyEl('calendar', 'Nothing on this day', 'Give any item a date or time to place it here.'));
     const gc = $('#gConnect', right);
-    if (gc) gc.onclick = () => window.open('/api/google/auth', 'lumen-google', 'width=520,height=680');
+    if (gc) gc.onclick = () => window.open('/api/google/auth', 'clera-google', 'width=520,height=680');
   }
 
   // ---------- bin ----------

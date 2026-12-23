@@ -29,7 +29,7 @@ class Config:
     OPENROUTER_STT_MODEL = (os.getenv("OPENROUTER_STT_MODEL") or "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free").strip()
     STT_MODEL = (os.getenv("STT_MODEL") or "").strip()
 
-    SESSION_COOKIE = "lumen_session"
+    SESSION_COOKIE = "clera_session"
     SESSION_MAX_AGE = 30 * 24 * 3600
 
     @classmethod

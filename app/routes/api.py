@@ -18,7 +18,7 @@ ALLOWED_APPEARANCE = {"mode", "accent", "surface", "background", "customBg", "de
 
 
 def _user_id():
-    token = request.cookies.get("lumen_session")
+    token = request.cookies.get("clera_session")
     return db.get_user_by_token(token) if token else None
 
 
@@ -81,7 +81,7 @@ def auth_callback():
         return resp
     except Exception as exc:
         print("Google login failed:", exc)
-        return f'<h3>Sign-in failed</h3><p>{exc}</p><p><a href="{google.base_origin(request)}/">Back to Lumen</a></p>', 500
+        return f'<h3>Sign-in failed</h3><p>{exc}</p><p><a href="{google.base_origin(request)}/">Back to Clera</a></p>', 500
 
 
 @api.post("/api/auth/logout")
@@ -374,18 +374,18 @@ def google_disconnect(user):
 @require_auth
 def export_ics(user):
     items = [i for i in db.list_items(user["id"]) if i.get("calendarAt") and not i.get("completed")]
-    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Lumen//Assistant//EN", "CALSCALE:GREGORIAN"]
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Clera//Assistant//EN", "CALSCALE:GREGORIAN"]
     fmt = lambda d: d.strftime("%Y%m%dT%H%M%SZ")
     esc = lambda s: str(s or "").replace("\\", "\\\\").replace("\n", "\\n").replace(",", "\\,").replace(";", "\\;")
     for item in items:
         start = datetime.fromisoformat(item["calendarAt"].replace("Z", "+00:00")).astimezone(timezone.utc)
         end = start + timedelta(minutes=30)
         lines += [
-            "BEGIN:VEVENT", f"UID:{item['id']}@lumen", f"DTSTAMP:{fmt(datetime.now(timezone.utc))}",
+            "BEGIN:VEVENT", f"UID:{item['id']}@clera", f"DTSTAMP:{fmt(datetime.now(timezone.utc))}",
             f"DTSTART:{fmt(start)}", f"DTEND:{fmt(end)}", f"SUMMARY:{esc(item['title'])}",
         ]
         if item.get("content"):
             lines.append(f"DESCRIPTION:{esc(item['content'])}")
         lines.append("END:VEVENT")
     lines.append("END:VCALENDAR")
-    return Response("\r\n".join(lines), mimetype="text/calendar; charset=utf-8", headers={"Content-Disposition": "attachment; filename=lumen-calendar.ics"})
+    return Response("\r\n".join(lines), mimetype="text/calendar; charset=utf-8", headers={"Content-Disposition": "attachment; filename=clera-calendar.ics"})

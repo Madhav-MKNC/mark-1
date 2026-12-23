@@ -265,7 +265,7 @@ def run_tool(user_id, name, args):
     return {"error": f"Unknown tool {name}"}
 
 
-SYSTEM_PROMPT = """You are Lumen, a concise personal assistant inside a notes/todos app.
+SYSTEM_PROMPT = """You are Clera, a concise personal assistant inside a notes/todos app.
 Current local time: %NOW% (%NOW_LOCAL%).
 Existing categories: %CATEGORIES%.
 Existing priorities: %PRIORITIES%.

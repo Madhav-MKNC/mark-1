@@ -13,9 +13,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Architecture
 
-Lumen is a local-first personal assistant: todos, notes, reminders, calendar events, and a bin, controlled by continuous voice or text. Flask backend + React/Vite frontend; single-origin port 5000.
+Clera is a local-first personal assistant: todos, notes, reminders, calendar events, and a bin, controlled by continuous voice or text. Flask backend + React/Vite frontend; single-origin port 5000.
 
-- `app.py` - Flask routes and auth middleware. Session cookie `lumen_session` (HttpOnly). Auth routes under `/api/auth` (Google sign-in only); all other `/api/*` routes require signed-in user. Serves `static/` build. `db.init_db()` runs on import.
+- `app.py` - Flask routes and auth middleware. Session cookie `clera_session` (HttpOnly). Auth routes under `/api/auth` (Google sign-in only); all other `/api/*` routes require signed-in user. Serves `static/` build. `db.init_db()` runs on import.
 - `db.py` - Supabase Postgres via `DATABASE_URL` (`psycopg`, `dict_row`). Schema auto-created. Tables `users`, `auth_sessions`, `entities`, `items`, `settings`; every row scoped by user_id. Auth sessions store SHA-256 token hash. New users seeded folders/categories/priorities.
 - `keys_rot.py` - collects numbered env keys (`GROQ_API_KEY__1__NAME`, `OPENROUTER_API_KEY__1__NAME`, plus single `GROQ_API_KEY`/`OPENROUTER_API_KEY`) into rotating pools; retries with cooldown on 429/402/5xx.
 - `llm.py` - STT provider priority Groq `whisper-large-v3` -> OpenAI Whisper -> OpenRouter audio; Groq/OpenAI use multipart `/audio/transcriptions`; OpenRouter uses chat `input_audio`. OpenRouter structuring (`structure_item`) with JSON extraction + `modelChain` free-model fallback on 400/402/404/422/429; `chat_tools` for assistant tool calling. Reasoning disabled in OpenRouter requests.
