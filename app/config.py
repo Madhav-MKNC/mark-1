@@ -27,7 +27,7 @@ class Config:
     OPENROUTER_BASE_URL = (os.getenv("OPENROUTER_BASE_URL") or "https://openrouter.ai/api/v1").rstrip("/")
     OPENROUTER_MODEL = (os.getenv("OPENROUTER_MODEL") or "nvidia/nemotron-3.5-lightning:free").strip()
     OPENROUTER_STT_MODEL = (os.getenv("OPENROUTER_STT_MODEL") or "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free").strip()
-    STT_MODEL = (os.getenv("STT_MODEL") or "").strip()
+    STT_MODEL = (os.getenv("STT_MODEL") or "whisper-large-v3-turbo").strip()
 
     SESSION_COOKIE = "clera_session"
     SESSION_MAX_AGE = 30 * 24 * 3600

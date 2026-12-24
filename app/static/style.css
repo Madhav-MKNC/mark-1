@@ -7,8 +7,6 @@
   --radius: 16px;
   --row-pad: 12px 14px;
   --font: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --blur: 26px;
-  --sat: 150%;
   --sidebar-w: 248px;
 }
 
@@ -44,26 +42,16 @@ html[data-theme="dark"] {
   --bg-base: #08090b;
 }
 
-html[data-accent="emerald"] { --accent: #4fd1a5; --accent-fg: #06110d; }
-html[data-accent="amber"] { --accent: #e0b15a; --accent-fg: #151004; }
-html[data-accent="mint"] { --accent: #7be8c4; --accent-fg: #04130e; }
-html[data-accent="sage"] { --accent: #9dbf9a; --accent-fg: #0b120a; }
-html[data-accent="teal"] { --accent: #4fc3c7; --accent-fg: #031112; }
-html[data-accent="gold"] { --accent: #d9b36a; --accent-fg: #140f05; }
-html[data-accent="copper"] { --accent: #c98d5e; --accent-fg: #160c05; }
-html[data-accent="rose"] { --accent: #d99595; --accent-fg: #160808; }
-html[data-accent="slate"] { --accent: #9aa7b8; --accent-fg: #0a0d11; }
-html[data-accent="ivory"] { --accent: #e6dfcf; --accent-fg: #12100c; }
-html[data-theme="light"][data-accent="emerald"] { --accent: #1f9c76; --accent-fg: #ffffff; }
-html[data-theme="light"][data-accent="amber"] { --accent: #a8761f; --accent-fg: #ffffff; }
-html[data-theme="light"][data-accent="mint"] { --accent: #1d9a78; --accent-fg: #ffffff; }
-html[data-theme="light"][data-accent="sage"] { --accent: #5b7f57; --accent-fg: #ffffff; }
-html[data-theme="light"][data-accent="teal"] { --accent: #1a8a8f; --accent-fg: #ffffff; }
-html[data-theme="light"][data-accent="gold"] { --accent: #9a7726; --accent-fg: #ffffff; }
-html[data-theme="light"][data-accent="copper"] { --accent: #9c6034; --accent-fg: #ffffff; }
-html[data-theme="light"][data-accent="rose"] { --accent: #a85c5c; --accent-fg: #ffffff; }
-html[data-theme="light"][data-accent="slate"] { --accent: #5c6b7f; --accent-fg: #ffffff; }
-html[data-theme="light"][data-accent="ivory"] { --accent: #8a806b; --accent-fg: #ffffff; }
+html[data-accent="emerald"] { --accent: #22e3a6; --accent-fg: #06110d; }
+html[data-accent="cyan"] { --accent: #22d3ee; --accent-fg: #031216; }
+html[data-accent="blue"] { --accent: #4f8cff; --accent-fg: #040b1a; }
+html[data-accent="violet"] { --accent: #a78bfa; --accent-fg: #0d071a; }
+html[data-accent="magenta"] { --accent: #f472d0; --accent-fg: #160516; }
+html[data-accent="pink"] { --accent: #ff6fa5; --accent-fg: #17040b; }
+html[data-accent="orange"] { --accent: #ff9a4d; --accent-fg: #170a02; }
+html[data-accent="amber"] { --accent: #ffc857; --accent-fg: #140f02; }
+html[data-accent="lime"] { --accent: #b6f24a; --accent-fg: #0b1102; }
+html[data-accent="red"] { --accent: #ff6b6b; --accent-fg: #170404; }
 
 html[data-radius="sharp"] { --radius: 6px; }
 html[data-radius="medium"] { --radius: 16px; }
@@ -81,6 +69,7 @@ body {
   background: var(--bg-base);
   overflow: hidden;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeSpeed;
 }
 body::before {
   content: '';
@@ -88,86 +77,94 @@ body::before {
   inset: 0;
   z-index: -2;
   background-color: var(--bg-base);
-  background-image:
-    radial-gradient(60% 55% at 12% 8%, color-mix(in srgb, var(--accent) 42%, transparent) 0%, transparent 62%),
-    radial-gradient(50% 50% at 88% 12%, color-mix(in srgb, var(--accent) 24%, transparent) 0%, transparent 60%),
-    radial-gradient(65% 60% at 70% 92%, color-mix(in srgb, var(--accent) 30%, transparent) 0%, transparent 64%),
-    radial-gradient(45% 45% at 20% 88%, color-mix(in srgb, var(--accent) 18%, transparent) 0%, transparent 60%);
-  transition: background-image 0.4s ease;
+  background-image: none;
 }
 
 html[data-bg="aurora"] body::before {
   background-image:
-    radial-gradient(60% 55% at 12% 8%, color-mix(in srgb, var(--accent) 42%, transparent) 0%, transparent 62%),
-    radial-gradient(50% 50% at 88% 12%, color-mix(in srgb, var(--accent) 26%, transparent) 0%, transparent 60%),
-    radial-gradient(65% 60% at 70% 92%, color-mix(in srgb, var(--accent) 30%, transparent) 0%, transparent 64%),
-    radial-gradient(45% 45% at 20% 88%, color-mix(in srgb, var(--accent) 20%, transparent) 0%, transparent 60%);
+    radial-gradient(55% 70% at 15% 10%, rgba(34, 227, 166, 0.78) 0%, transparent 60%),
+    radial-gradient(45% 60% at 85% 15%, rgba(34, 211, 238, 0.70) 0%, transparent 60%),
+    radial-gradient(60% 55% at 70% 95%, rgba(139, 92, 246, 0.72) 0%, transparent 65%),
+    radial-gradient(45% 45% at 20% 90%, rgba(59, 130, 246, 0.68) 0%, transparent 60%);
 }
 html[data-bg="mesh"] body::before {
   background-image:
-    linear-gradient(135deg, color-mix(in srgb, var(--accent) 34%, transparent), transparent 40%),
-    linear-gradient(315deg, color-mix(in srgb, var(--accent) 28%, transparent), transparent 42%),
-    radial-gradient(40% 40% at 50% 50%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%);
+    radial-gradient(42% 46% at 12% 18%, rgba(255, 111, 165, 0.85) 0%, transparent 68%),
+    radial-gradient(40% 44% at 88% 12%, rgba(255, 154, 77, 0.82) 0%, transparent 68%),
+    radial-gradient(46% 46% at 78% 88%, rgba(255, 200, 87, 0.72) 0%, transparent 68%),
+    radial-gradient(42% 42% at 22% 86%, rgba(79, 140, 255, 0.78) 0%, transparent 68%);
 }
-html[data-bg="dusk"] body::before {
+html[data-bg="ocean"] body::before {
   background-image:
-    linear-gradient(180deg, var(--bg-base) 0%, color-mix(in srgb, var(--accent) 24%, var(--bg-base)) 48%, color-mix(in srgb, var(--accent) 14%, var(--bg-base)) 100%);
+    radial-gradient(70% 60% at 50% 105%, rgba(14, 165, 233, 0.85) 0%, transparent 68%),
+    radial-gradient(50% 50% at 10% 5%, rgba(37, 99, 235, 0.75) 0%, transparent 65%),
+    radial-gradient(45% 45% at 90% 35%, rgba(6, 182, 212, 0.72) 0%, transparent 65%);
 }
-html[data-bg="sand"] body::before {
+html[data-bg="sunset"] body::before {
   background-image:
-    radial-gradient(80% 80% at 50% 110%, color-mix(in srgb, var(--accent) 36%, transparent), transparent 70%),
-    radial-gradient(60% 60% at 0% 0%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 60%);
+    linear-gradient(180deg, rgba(59, 7, 100, 0.55) 0%, rgba(219, 39, 119, 0.45) 35%, rgba(255, 122, 61, 0.62) 68%, rgba(255, 200, 87, 0.55) 100%);
 }
-html[data-bg="plain"] body::before { background-image: none; }
-html[data-bg="glow"] body::before {
+html[data-bg="neon"] body::before {
   background-image:
-    radial-gradient(45% 45% at 50% 0%, color-mix(in srgb, var(--accent) 45%, transparent), transparent 70%),
-    radial-gradient(35% 35% at 50% 100%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%);
+    radial-gradient(45% 55% at 8% 95%, rgba(244, 114, 208, 0.78) 0%, transparent 62%),
+    radial-gradient(45% 55% at 92% 8%, rgba(34, 211, 238, 0.78) 0%, transparent 62%),
+    linear-gradient(135deg, transparent 44%, rgba(182, 242, 74, 0.35) 50%, transparent 56%);
 }
-html[data-bg="horizon"] body::before {
+html[data-bg="cosmos"] body::before {
   background-image:
-    linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--accent) 30%, transparent) 52%, color-mix(in srgb, var(--accent) 8%, transparent) 70%, var(--bg-base) 100%);
-}
-html[data-bg="tide"] body::before {
-  background-image:
-    radial-gradient(120% 60% at 50% 120%, color-mix(in srgb, var(--accent) 40%, transparent), transparent 70%),
-    radial-gradient(70% 40% at 20% -10%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 70%);
-}
-html[data-bg="nebula"] body::before {
-  background-image:
-    radial-gradient(35% 35% at 18% 28%, color-mix(in srgb, var(--accent) 36%, transparent), transparent 70%),
-    radial-gradient(30% 30% at 82% 22%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%),
-    radial-gradient(45% 45% at 62% 84%, color-mix(in srgb, var(--accent) 28%, transparent), transparent 70%),
-    radial-gradient(25% 25% at 34% 72%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%);
+    radial-gradient(2px 2px at 12% 22%, rgba(255,255,255,0.9), transparent),
+    radial-gradient(2px 2px at 78% 14%, rgba(255,255,255,0.8), transparent),
+    radial-gradient(1.5px 1.5px at 42% 68%, rgba(255,255,255,0.8), transparent),
+    radial-gradient(2px 2px at 88% 74%, rgba(255,255,255,0.75), transparent),
+    radial-gradient(1.5px 1.5px at 26% 86%, rgba(255,255,255,0.7), transparent),
+    radial-gradient(55% 55% at 50% 40%, rgba(124, 58, 237, 0.70) 0%, transparent 68%),
+    radial-gradient(45% 45% at 80% 90%, rgba(37, 99, 235, 0.65) 0%, transparent 68%);
 }
 html[data-bg="forest"] body::before {
   background-image:
-    linear-gradient(160deg, color-mix(in srgb, var(--accent) 26%, var(--bg-base)) 0%, var(--bg-base) 45%, color-mix(in srgb, var(--accent) 14%, var(--bg-base)) 100%);
+    radial-gradient(60% 65% at 15% 85%, rgba(22, 163, 74, 0.78) 0%, transparent 68%),
+    radial-gradient(55% 55% at 85% 20%, rgba(132, 204, 22, 0.62) 0%, transparent 66%),
+    radial-gradient(50% 50% at 60% 95%, rgba(13, 148, 136, 0.72) 0%, transparent 66%);
 }
 html[data-bg="ember"] body::before {
   background-image:
-    radial-gradient(50% 55% at 80% 90%, color-mix(in srgb, var(--accent) 42%, transparent), transparent 65%),
-    radial-gradient(40% 40% at 15% 20%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 65%);
+    radial-gradient(65% 65% at 85% 95%, rgba(249, 115, 22, 0.88) 0%, transparent 66%),
+    radial-gradient(55% 55% at 15% 20%, rgba(239, 68, 68, 0.68) 0%, transparent 66%),
+    radial-gradient(40% 40% at 60% 40%, rgba(250, 204, 21, 0.45) 0%, transparent 68%);
+}
+html[data-bg="candy"] body::before {
+  background-image:
+    radial-gradient(55% 55% at 10% 10%, rgba(255, 143, 208, 0.80) 0%, transparent 68%),
+    radial-gradient(55% 55% at 90% 15%, rgba(196, 181, 253, 0.78) 0%, transparent 68%),
+    radial-gradient(60% 60% at 75% 90%, rgba(125, 211, 252, 0.72) 0%, transparent 68%),
+    radial-gradient(45% 45% at 20% 90%, rgba(255, 209, 166, 0.78) 0%, transparent 68%);
 }
 html[data-bg="grid"] body::before {
   background-image:
-    linear-gradient(color-mix(in srgb, var(--accent) 12%, transparent) 1px, transparent 1px),
-    linear-gradient(90deg, color-mix(in srgb, var(--accent) 12%, transparent) 1px, transparent 1px),
-    radial-gradient(70% 70% at 50% 50%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 75%);
+    linear-gradient(rgba(79, 140, 255, 0.32) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(79, 140, 255, 0.32) 1px, transparent 1px),
+    radial-gradient(60% 60% at 50% 50%, rgba(34, 211, 238, 0.38) 0%, transparent 75%);
   background-size: 44px 44px, 44px 44px, cover;
 }
 html[data-bg="stripes"] body::before {
   background-image:
-    repeating-linear-gradient(135deg, color-mix(in srgb, var(--accent) 9%, transparent) 0 12px, transparent 12px 34px),
-    radial-gradient(60% 60% at 80% 10%, color-mix(in srgb, var(--accent) 20%, transparent), transparent 70%);
+    repeating-linear-gradient(135deg, rgba(255, 111, 165, 0.28) 0 14px, rgba(255, 200, 87, 0.26) 14px 28px, rgba(34, 211, 238, 0.26) 28px 42px, rgba(167, 139, 250, 0.26) 42px 56px),
+    radial-gradient(60% 60% at 80% 10%, rgba(255, 255, 255, 0.22), transparent 70%);
 }
-html[data-bg="vignette"] body::before {
+html[data-bg="tide"] body::before {
   background-image:
-    radial-gradient(75% 75% at 50% 45%, color-mix(in srgb, var(--accent) 20%, transparent), transparent 70%),
-    radial-gradient(120% 120% at 50% 50%, transparent 45%, color-mix(in srgb, var(--bg-base) 90%, transparent) 100%);
+    radial-gradient(110% 55% at 20% 115%, rgba(6, 182, 212, 0.82) 0%, transparent 65%),
+    radial-gradient(100% 50% at 85% 115%, rgba(79, 140, 255, 0.78) 0%, transparent 65%),
+    radial-gradient(60% 40% at 50% -10%, rgba(167, 139, 250, 0.55) 0%, transparent 68%);
 }
+html[data-bg="glow"] body::before {
+  background-image:
+    radial-gradient(55% 55% at 50% 45%, rgba(182, 242, 74, 0.65) 0%, transparent 68%),
+    radial-gradient(45% 45% at 50% 100%, rgba(34, 227, 166, 0.55) 0%, transparent 70%);
+}
+html[data-bg="plain"] body::before { background-image: none; }
 html[data-bg="custom"] body::before {
-  background-image: var(--custom-bg), linear-gradient(180deg, color-mix(in srgb, var(--bg-base) 55%, transparent), color-mix(in srgb, var(--bg-base) 80%, transparent));
+  background-image: var(--custom-bg), linear-gradient(180deg, rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.35));
   background-size: cover, cover;
   background-position: center, center;
   background-repeat: no-repeat;
@@ -178,10 +175,14 @@ html[data-bg="custom"] body::before {
   background: var(--glass);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  -webkit-backdrop-filter: blur(var(--blur)) saturate(var(--sat));
-  backdrop-filter: blur(var(--blur)) saturate(var(--sat));
   box-shadow: var(--shadow-sm);
 }
+.sidebar, .topbar, .mobile-nav, .modal, .dropdown-menu, .popover, .toast, .live, .assistant, .signin-card {
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+.sidebar { background: var(--glass-strong); }
+.topbar, .mobile-nav { background: var(--glass-strong); }
 
 ::selection { background: color-mix(in srgb, var(--accent) 40%, transparent); }
 *:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -223,7 +224,6 @@ a { color: inherit; text-decoration: none; }
   font-size: 13px; font-weight: 600; white-space: nowrap;
   border: 1px solid var(--line);
   background: var(--glass);
-  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
   transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, opacity 0.16s ease;
 }
 .btn.small { padding: 6px 10px; font-size: 12px; border-radius: calc(var(--radius) * 0.5); }
@@ -331,7 +331,13 @@ html[data-theme="light"] .btn.danger { color: #9a5b12; }
 }
 
 .eyebrow { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--fg-faint); font-weight: 600; }
-.content { flex: 1; min-height: 0; overflow-y: auto; padding-right: 2px; }
+.content {
+  flex: 1; min-height: 0; overflow-y: auto; padding-right: 2px;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-gutter: stable;
+}
 .view { display: flex; flex-direction: column; gap: 14px; padding-bottom: 20px; }
 .mobile-nav { display: none; }
 
@@ -472,7 +478,6 @@ html[data-theme="light"] .btn.danger { color: #9a5b12; }
   border: 1px solid var(--line-strong);
   border-radius: calc(var(--radius) * 0.6);
   box-shadow: var(--shadow);
-  -webkit-backdrop-filter: blur(26px) saturate(160%); backdrop-filter: blur(26px) saturate(160%);
 }
 .dropdown-item {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
@@ -517,7 +522,6 @@ html[data-theme="light"] .btn.danger { color: #9a5b12; }
   position: fixed; inset: 0; z-index: 200;
   display: flex; align-items: center; justify-content: center; padding: 16px;
   background: var(--overlay);
-  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
   animation: fade 0.16s ease;
 }
 .modal {
@@ -563,7 +567,6 @@ html[data-theme="light"] .btn.danger { color: #9a5b12; }
   background: var(--glass-strong);
   border: 1px solid var(--line-strong);
   box-shadow: var(--shadow);
-  -webkit-backdrop-filter: blur(26px) saturate(160%); backdrop-filter: blur(26px) saturate(160%);
 }
 .dt-picker { display: flex; flex-direction: column; gap: 8px; }
 .dt-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
@@ -656,7 +659,6 @@ html[data-theme="light"] .btn.danger { color: #9a5b12; }
   position: fixed; left: 50%; translate: -50% 0; bottom: 26px; z-index: 320;
   padding: 10px 16px; border-radius: 999px;
   background: var(--glass-strong); border: 1px solid var(--line-strong);
-  -webkit-backdrop-filter: blur(22px) saturate(160%); backdrop-filter: blur(22px) saturate(160%);
   box-shadow: var(--shadow); font-size: 12.5px; font-weight: 600;
   opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
   max-width: min(420px, calc(100vw - 32px)); text-align: center;

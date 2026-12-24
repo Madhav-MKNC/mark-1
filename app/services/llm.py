@@ -3,8 +3,14 @@ import re
 import json
 import urllib.parse
 import requests
+from requests.adapters import HTTPAdapter
 
 from app.services.keys import groq_pool, openrouter_pool, openai_keys, with_rotation, RetryableError
+
+_SESSION = requests.Session()
+_adapter = HTTPAdapter(pool_connections=16, pool_maxsize=32, max_retries=0)
+_SESSION.mount("https://", _adapter)
+_SESSION.mount("http://", _adapter)
 
 GROQ_URL = "https://api.groq.com/openai/v1/audio/transcriptions"
 OPENAI_URL = "https://api.openai.com/v1/audio/transcriptions"
@@ -49,12 +55,12 @@ def _whisper(base_url, key, model, wav_bytes, lang, label):
         "model": model,
         "response_format": "json",
         "temperature": "0",
-        "prompt": "Transcribe verbatim in the spoken language and script. Keep English/Hindi Hinglish words exactly as spoken. Punctuate naturally.",
+        "prompt": "Transcribe verbatim in the original language and script. The speaker may mix Hindi and English (Hinglish) in the same sentence; keep both exactly as spoken, do not translate, do not transliterate English words, and do not drop words. Punctuate naturally.",
     }
     code = _lang_code(lang)
     if code:
         data["language"] = code
-    resp = requests.post(base_url, headers={"Authorization": f"Bearer {key}"}, files=files, data=data, timeout=60)
+    resp = _SESSION.post(base_url, headers={"Authorization": f"Bearer {key}"}, files=files, data=data, timeout=30)
     if not resp.ok:
         raise _status_error(resp, label)
     return (resp.json().get("text") or "").strip()
@@ -63,7 +69,7 @@ def _whisper(base_url, key, model, wav_bytes, lang, label):
 def _groq(base64_wav, lang):
     import base64
     wav = base64.b64decode(base64_wav)
-    model = (Config.STT_MODEL or "whisper-large-v3").strip()
+    model = (Config.STT_MODEL or "whisper-large-v3-turbo").strip()
     return with_rotation(groq_pool, lambda key: _whisper(GROQ_URL, key, model, wav, lang, "Groq STT"))
 
 
@@ -116,11 +122,11 @@ def _openrouter(base64_wav, lang):
                     },
                 ],
             }
-            resp = requests.post(
+            resp = _SESSION.post(
                 f"{OR_BASE}/chat/completions",
                 headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json", "X-Title": "Clera Assistant"},
                 json=body,
-                timeout=60,
+                timeout=30,
             )
             if not resp.ok:
                 last = _status_error(resp, "OpenRouter STT")
@@ -149,7 +155,7 @@ def stt_provider():
 def public_stt_status():
     p = stt_provider()
     model = (
-        (Config.STT_MODEL or "whisper-large-v3") if p == "groq"
+        (Config.STT_MODEL or "whisper-large-v3-turbo") if p == "groq"
         else (Config.STT_MODEL or "whisper-1") if p == "openai"
         else OR_STT_MODEL if p == "openrouter" else ""
     )
@@ -200,11 +206,11 @@ def model_chain(preferred):
 
 
 def _chat_raw(key, body):
-    resp = requests.post(
+    resp = _SESSION.post(
         f"{OR_BASE}/chat/completions",
         headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json", "X-Title": "Clera Assistant"},
         json={"reasoning": {"enabled": False}, **body},
-        timeout=90,
+        timeout=45,
     )
     if not resp.ok:
         raise _status_error(resp, "OpenRouter")

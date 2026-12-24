@@ -14,7 +14,7 @@ from app.services.voice import append_text, create_session, finish
 api = Blueprint("api", __name__)
 
 ENTITY_KINDS = {"folders", "categories", "priorities"}
-ALLOWED_APPEARANCE = {"mode", "accent", "surface", "background", "customBg", "density", "radius", "font"}
+ALLOWED_APPEARANCE = {"mode", "accent", "bg", "customBg", "radius"}
 
 
 def _user_id():

@@ -59,21 +59,21 @@
   ];
   const TITLES = { home: 'Home', vault: 'Vault', calendar: 'Calendar', bin: 'Bin', settings: 'Settings' };
   const ACCENTS = [
-    { value: 'emerald', label: 'Emerald', swatch: '#4fd1a5' },
-    { value: 'amber', label: 'Amber', swatch: '#e0b15a' },
-    { value: 'mint', label: 'Mint', swatch: '#7be8c4' },
-    { value: 'sage', label: 'Sage', swatch: '#9dbf9a' },
-    { value: 'teal', label: 'Teal', swatch: '#4fc3c7' },
-    { value: 'gold', label: 'Gold', swatch: '#d9b36a' },
-    { value: 'copper', label: 'Copper', swatch: '#c98d5e' },
-    { value: 'rose', label: 'Rose', swatch: '#d99595' },
-    { value: 'slate', label: 'Slate', swatch: '#9aa7b8' },
-    { value: 'ivory', label: 'Ivory', swatch: '#e6dfcf' },
+    { value: 'emerald', label: 'Emerald', swatch: '#22e3a6' },
+    { value: 'cyan', label: 'Cyan', swatch: '#22d3ee' },
+    { value: 'blue', label: 'Blue', swatch: '#4f8cff' },
+    { value: 'violet', label: 'Violet', swatch: '#a78bfa' },
+    { value: 'magenta', label: 'Magenta', swatch: '#f472d0' },
+    { value: 'pink', label: 'Pink', swatch: '#ff6fa5' },
+    { value: 'orange', label: 'Orange', swatch: '#ff9a4d' },
+    { value: 'amber', label: 'Amber', swatch: '#ffc857' },
+    { value: 'lime', label: 'Lime', swatch: '#b6f24a' },
+    { value: 'red', label: 'Red', swatch: '#ff6b6b' },
   ];
   const BG_LABELS = {
-    aurora: 'Aurora', mesh: 'Mesh', dusk: 'Dusk', sand: 'Sand', plain: 'Plain',
-    glow: 'Glow', horizon: 'Horizon', tide: 'Tide', nebula: 'Nebula', forest: 'Forest',
-    ember: 'Ember', grid: 'Grid', stripes: 'Stripes', vignette: 'Vignette', custom: 'Custom image',
+    aurora: 'Aurora', mesh: 'Mesh', ocean: 'Ocean', sunset: 'Sunset', neon: 'Neon',
+    cosmos: 'Cosmos', forest: 'Forest', ember: 'Ember', candy: 'Candy', grid: 'Grid',
+    stripes: 'Stripes', tide: 'Tide', glow: 'Glow', plain: 'Plain', custom: 'Custom image',
   };
 
   const state = {
@@ -889,7 +889,7 @@
             }
             host.appendChild(seg);
           } else {
-            host.appendChild(dropdownEl(options, cur[key], (v) => { saveAppearance({ bg: v }).then(() => { drawExtra(); }); }));
+            host.appendChild(dropdownEl(options, cur[key], (v) => { saveAppearance({ bg: v }).then(() => { drawGrid(); }); }));
           }
         };
         field.appendChild(host);
@@ -1118,7 +1118,7 @@
   }
 
   // ---------- voice ----------
-  const TARGET_RATE = 16000, CHUNK_MS = 4500, OVERLAP_MS = 500, SILENCE_MS = 5000, VOICE_RMS = 0.012;
+  const TARGET_RATE = 16000, CHUNK_MS = 1800, OVERLAP_MS = 250, SILENCE_MS = 3500, VOICE_RMS = 0.012;
   const v = {
     listening: false, sessionId: null, stream: null, ctx: null, processor: null, source: null, gain: null,
     silenceTimer: null, lastVoice: 0, unflushed: [], unflushedCount: 0, overlap: new Int16Array(0),
