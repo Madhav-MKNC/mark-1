@@ -218,7 +218,7 @@ def upsert_user(sub, email, name, picture=""):
         row = conn.execute("SELECT * FROM users WHERE google_sub = %s", (sub,)).fetchone()
         if row:
             conn.execute("UPDATE users SET email=%s, name=%s, picture=%s WHERE id=%s", (email, name, picture, row["id"]))
-            user_id = row["id"]
+            user_id = str(row["id"])
         else:
             import uuid as _uuid
             user_id = str(_uuid.uuid4())
@@ -268,6 +268,9 @@ def get_user_by_token(token):
         _USER_CACHE.pop(key, None)
         return None
     user = dict(row)
+    user["id"] = str(user["id"])
+    if user.get("created_at") is not None:
+        user["created_at"] = _iso(user["created_at"])
     if len(_USER_CACHE) > 2000:
         _USER_CACHE.clear()
     _USER_CACHE[key] = (now + _USER_CACHE_TTL, user)

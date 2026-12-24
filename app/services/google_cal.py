@@ -193,17 +193,22 @@ def delete_event(user_id, item):
 
 
 def sync_all(user_id):
+    from concurrent.futures import ThreadPoolExecutor
     settings = db.get_settings(user_id)
     if not is_connected(settings):
         return {"synced": 0, "total": 0}
     items = [i for i in db.list_items(user_id) if i.get("calendarAt")]
-    synced = 0
-    for item in items:
+
+    def one(item):
         try:
             eid = upsert_event(user_id, item)
             if eid and eid != item.get("googleEventId"):
                 db.update_item(user_id, item["id"], {"googleEventId": eid})
-            synced += 1
+            return True
         except Exception as exc:
             print("Google sync all failed for", item["id"], exc)
-    return {"synced": synced, "total": len(items)}
+            return False
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        results = list(pool.map(one, items))
+    return {"synced": sum(1 for r in results if r), "total": len(items)}

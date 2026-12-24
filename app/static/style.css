@@ -253,6 +253,8 @@ html[data-theme="light"] .btn.danger { color: #9a5b12; }
   display: grid;
   grid-template-columns: var(--sidebar-w) 1fr;
   height: 100vh;
+  max-width: 1680px;
+  margin: 0 auto;
   padding: 14px;
   gap: 14px;
 }
@@ -295,7 +297,7 @@ html[data-theme="light"] .btn.danger { color: #9a5b12; }
 .user-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .user-email { font-size: 11px; color: var(--fg-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-.main { display: flex; flex-direction: column; gap: 14px; min-width: 0; min-height: 0; }
+.main { display: flex; flex-direction: column; gap: 14px; min-width: 0; min-height: 0; width: 100%; max-width: 1220px; margin: 0 auto; }
 
 /* top mic tray mirrors bottom nav */
 .topbar {
@@ -667,17 +669,28 @@ html[data-theme="light"] .btn.danger { color: #9a5b12; }
 
 /* ---------- responsive ---------- */
 @media (max-width: 980px) {
-  .shell { grid-template-columns: 1fr; padding: 10px; gap: 10px; }
+  .shell { grid-template-columns: 1fr; padding: 10px; gap: 10px; height: 100dvh; max-width: none; }
   .sidebar { display: none; }
-  .content { padding-bottom: 78px; }
-  .view { padding-bottom: 96px; }
+  .main {
+    display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 10px; max-width: none; margin: 0; min-height: 0;
+  }
+  .topbar { position: static; padding: 6px; flex: none; }
+  .content {
+    min-height: 0; padding: 10px; padding-right: 10px;
+    background: var(--glass-strong);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    overflow-y: auto;
+  }
+  .view { gap: 12px; padding-bottom: 0; }
   .grid2, .cal-layout { grid-template-columns: 1fr; }
   .stats { grid-template-columns: repeat(2, 1fr); }
   .org-grid { grid-template-columns: 1fr; }
   .mobile-nav {
     display: grid; grid-template-columns: repeat(4, 1fr);
-    position: fixed; left: 10px; right: 10px; bottom: 10px; z-index: 50;
-    padding: 6px; gap: 4px;
+    position: static; padding: 6px; gap: 4px; flex: none;
     background: var(--glass-strong);
   }
   .mobile-nav button {
@@ -695,6 +708,14 @@ html[data-theme="light"] .btn.danger { color: #9a5b12; }
   .modal { width: 100%; border-radius: var(--radius) var(--radius) 0 0; max-height: 88vh; }
   .row2, .appearance-grid { grid-template-columns: 1fr; }
   .row-actions { opacity: 1; }
+}
+@media (min-width: 981px) {
+  .content { padding-right: 4px; }
+  .view { gap: 16px; padding-bottom: 24px; }
+  .panel { padding: 18px; }
+  .stat { padding: 18px 20px; }
+  .topbar { padding: 8px; }
+  .mic-bar, .mic-stop { padding: 13px 18px; }
 }
 @media (max-width: 520px) {
   .stat-value { font-size: 22px; }

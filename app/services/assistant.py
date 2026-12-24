@@ -38,7 +38,7 @@ def run_local(user_id, text):
         return {"reply": message, "actions": actions or [], "navigate": navigate}
 
     if intent == "noop":
-        return reply("I did not catch that.")
+        return {**reply("I did not catch that."), "_unmatched": True}
     if intent == "help":
         return reply('Voice or text: "Add todo call mom tomorrow at 5", "Note: meeting ideas", "Create category Finance", "Complete call mom", "Show reminders", "Empty bin".')
     if intent == "navigate":
@@ -102,7 +102,7 @@ def run_local(user_id, text):
         when = f' for {dt["label"] or item["dueAt"]}' if item.get("dueAt") else ""
         what = "Note" if item["kind"] == "note" else "Todo"
         return reply(f'{what} created: "{item["title"]}"{when}.', [{"type": "create", "item": fmt_item(user_id, item)}], {"view": "vault"})
-    return reply("Not sure what to do.")
+    return {**reply("Not sure what to do."), "_unmatched": True}
 
 
 TOOL_DEFS = [
@@ -274,10 +274,15 @@ Use tools to perform all changes. Always infer a clean short title, 1-4 lowercas
 
 
 def run_assistant(user_id, text, llm_history=None):
+    local = run_local(user_id, text)
+    if not local.get("_unmatched"):
+        local.pop("_unmatched", None)
+        return local
+    local.pop("_unmatched", None)
     from app.services.llm import public_openrouter_status
     status = public_openrouter_status()
     if not status["ready"]:
-        return run_local(user_id, text)
+        return local
 
     settings = db.get_settings(user_id)
     system = (SYSTEM_PROMPT
@@ -313,5 +318,4 @@ def run_assistant(user_id, text, llm_history=None):
         return {"reply": reply_text or "Done.", "actions": actions, "navigate": navigate, "llmMessages": messages[1:]}
     except Exception as exc:
         print("LLM assistant failed, falling back to local:", exc)
-        local = run_local(user_id, text)
         return {**local, "fallback": True}

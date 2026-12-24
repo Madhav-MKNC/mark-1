@@ -1118,7 +1118,7 @@
   }
 
   // ---------- voice ----------
-  const TARGET_RATE = 16000, CHUNK_MS = 1800, OVERLAP_MS = 250, SILENCE_MS = 3500, VOICE_RMS = 0.012;
+  const TARGET_RATE = 16000, CHUNK_MS = 1600, OVERLAP_MS = 200, SILENCE_MS = 3200, VOICE_RMS = 0.012;
   const v = {
     listening: false, sessionId: null, stream: null, ctx: null, processor: null, source: null, gain: null,
     silenceTimer: null, lastVoice: 0, unflushed: [], unflushedCount: 0, overlap: new Int16Array(0),

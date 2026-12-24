@@ -21,6 +21,13 @@ def create_app():
     )
     app.config["SECRET_KEY"] = Config.SECRET_KEY
     app.config["JSON_SORT_KEYS"] = False
+    from uuid import UUID
+    _orig_default = app.json.default
+    def _json_default(obj):
+        if isinstance(obj, UUID):
+            return str(obj)
+        return _orig_default(obj)
+    app.json.default = _json_default
     app.register_blueprint(api)
 
     db.init_db()
