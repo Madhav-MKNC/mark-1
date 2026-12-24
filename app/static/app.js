@@ -55,20 +55,26 @@
   const NAV = [
     ['home', 'Home', 'home'],
     ['vault', 'Vault', 'vault'],
-    ['calendar', 'Calendar', 'calendar'],
     ['bin', 'Bin', 'bin'],
   ];
   const TITLES = { home: 'Home', vault: 'Vault', calendar: 'Calendar', bin: 'Bin', settings: 'Settings' };
-  const APPEARANCE = {
-    mode: ['dark', 'light'],
-    accent: ['emerald', 'amber'],
-    surface: ['clear', 'frosted', 'dense'],
-    bg: ['aurora', 'mesh', 'dusk', 'sand', 'plain', 'custom'],
-    density: ['comfortable', 'compact'],
-    radius: ['sharp', 'medium', 'round'],
-    font: ['sans', 'serif'],
+  const ACCENTS = [
+    { value: 'emerald', label: 'Emerald', swatch: '#4fd1a5' },
+    { value: 'amber', label: 'Amber', swatch: '#e0b15a' },
+    { value: 'mint', label: 'Mint', swatch: '#7be8c4' },
+    { value: 'sage', label: 'Sage', swatch: '#9dbf9a' },
+    { value: 'teal', label: 'Teal', swatch: '#4fc3c7' },
+    { value: 'gold', label: 'Gold', swatch: '#d9b36a' },
+    { value: 'copper', label: 'Copper', swatch: '#c98d5e' },
+    { value: 'rose', label: 'Rose', swatch: '#d99595' },
+    { value: 'slate', label: 'Slate', swatch: '#9aa7b8' },
+    { value: 'ivory', label: 'Ivory', swatch: '#e6dfcf' },
+  ];
+  const BG_LABELS = {
+    aurora: 'Aurora', mesh: 'Mesh', dusk: 'Dusk', sand: 'Sand', plain: 'Plain',
+    glow: 'Glow', horizon: 'Horizon', tide: 'Tide', nebula: 'Nebula', forest: 'Forest',
+    ember: 'Ember', grid: 'Grid', stripes: 'Stripes', vignette: 'Vignette', custom: 'Custom image',
   };
-  const BG_LABELS = { aurora: 'Aurora', mesh: 'Mesh', dusk: 'Dusk', sand: 'Sand', plain: 'Plain', custom: 'Custom image' };
 
   const state = {
     data: null,
@@ -82,7 +88,7 @@
   };
 
   function defaultAppearance() {
-    return { mode: 'dark', accent: 'emerald', surface: 'frosted', bg: 'aurora', customBg: '', density: 'comfortable', radius: 'medium', font: 'sans' };
+    return { mode: 'dark', accent: 'emerald', bg: 'aurora', customBg: '', radius: 'medium' };
   }
 
   function appearance() {
@@ -93,12 +99,9 @@
     const root = document.documentElement;
     const mode = a.mode === 'light' || a.mode === 'dark' ? a.mode : (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
     root.dataset.theme = mode;
-    root.dataset.accent = a.accent || 'emerald';
-    root.dataset.surface = a.surface || 'frosted';
-    root.dataset.bg = a.bg || 'aurora';
-    root.dataset.density = a.density || 'comfortable';
+    root.dataset.accent = ACCENTS.some((x) => x.value === a.accent) ? a.accent : 'emerald';
+    root.dataset.bg = BG_LABELS[a.bg] ? a.bg : 'aurora';
     root.dataset.radius = a.radius || 'medium';
-    root.dataset.font = a.font || 'sans';
     if (a.customBg) root.style.setProperty('--custom-bg', `url("${a.customBg.replace(/"/g, '%22')}")`);
     else root.style.removeProperty('--custom-bg');
     const meta = document.querySelector('meta[name="theme-color"]');
@@ -272,19 +275,13 @@
           </div>
         </aside>
         <main class="main">
-          <header class="topbar" id="topbar">
-            <div class="topbar-actions">
-              <button class="btn ghost" id="askBtn">${icon('spark', 15)}<span>Ask</span></button>
-              <button class="btn primary" id="newBtn">${icon('plus', 15)}<span>New</span></button>
-            </div>
+          <header class="topbar surface" id="topbar">
+            <button class="mic-bar" id="micBtn" title="Voice capture">${icon('mic', 18)}<span>Tap to talk</span></button>
+            <button class="mic-stop" id="stopBtn" title="Stop" style="display:none">${icon('stop', 13)}<span>Stop</span></button>
           </header>
           <div class="content" id="content"></div>
           <nav class="mobile-nav surface" id="mobileNav"></nav>
         </main>
-        <div class="dock">
-          <button class="mic" id="micBtn" title="Voice capture">${icon('mic', 18)}</button>
-          <button class="dock-stop" id="stopBtn" title="Stop" style="display:none">${icon('stop', 13)}</button>
-        </div>
       </div>`;
 
     const counts = countsNow();
@@ -310,8 +307,6 @@
       mnav.appendChild(b);
     }
     $('#settingsBtn').onclick = () => navigate('settings');
-    $('#askBtn').onclick = toggleAssistant;
-    $('#newBtn').onclick = () => openItemModal('create');
     $('#micBtn').onclick = toggleVoice;
     $('#stopBtn').onclick = stopVoice;
     renderView();
@@ -331,7 +326,8 @@
   }
 
   function navigate(view) {
-    if (!TITLES[view]) view = 'home';
+    if (view === 'calendar') view = 'home';
+    if (!TITLES[view] || !['home', 'vault', 'bin', 'settings'].includes(view)) view = 'home';
     state.view = view;
     closeDropdowns();
     updateNavState();
@@ -345,13 +341,14 @@
     const content = $('#content');
     if (!content) return;
     content.innerHTML = '';
-    const views = { home: viewHome, vault: viewVault, calendar: viewCalendar, bin: viewBin, settings: viewSettings };
+    const views = { home: viewHome, vault: viewVault, bin: viewBin, settings: viewSettings };
     (views[state.view] || viewHome)(content);
   }
 
   // ---------- custom controls ----------
   function closeDropdowns() {
     $$('.dropdown.open').forEach((x) => x.classList.remove('open'));
+    $$('.dropdown-menu').forEach((m) => m.remove());
   }
 
   function dropdownEl(options, value, onChange, opts = {}) {
@@ -366,7 +363,7 @@
       closeDropdowns();
       if (wasOpen) return;
       wrap.classList.add('open');
-      const menu = el('div', 'dropdown-menu surface');
+      const menu = el('div', 'dropdown-menu');
       for (const o of options) {
         const it = el('button', `dropdown-item ${o.value === value ? 'selected' : ''}`,
           `<span>${o.swatch ? `<i class="swatch" style="background:${esc(o.swatch)}"></i>` : ''}${esc(o.label)}</span>${o.value === value ? icon('check', 12, 2.2) : ''}`);
@@ -378,7 +375,18 @@
         };
         menu.appendChild(it);
       }
-      wrap.appendChild(menu);
+      document.body.appendChild(menu);
+      const rect = btn.getBoundingClientRect();
+      const mw = Math.min(240, Math.max(rect.width, 180));
+      menu.style.width = `${mw}px`;
+      const left = Math.min(Math.max(8, rect.left), window.innerWidth - mw - 8);
+      const below = window.innerHeight - rect.bottom - 10;
+      const space = menu.scrollHeight;
+      const openUp = below < space && rect.top > below;
+      menu.style.left = `${left}px`;
+      if (openUp) menu.style.top = `${Math.max(8, rect.top - Math.min(space, 300) - 6)}px`;
+      else menu.style.top = `${rect.bottom + 6}px`;
+      menu.style.maxHeight = `${Math.min(300, (openUp ? rect.top : below) - 16)}px`;
     };
     return wrap;
   }
@@ -479,12 +487,12 @@
   }
 
   document.addEventListener('pointerdown', (e) => {
-    if (!e.target.closest('.dropdown')) $$('.dropdown.open').forEach((x) => x.classList.remove('open'));
+    if (!e.target.closest('.dropdown') && !e.target.closest('.dropdown-menu')) closeDropdowns();
     if (!e.target.closest('.popover') && !e.target.closest('.dt-btn')) $$('.popover').forEach((p) => p.remove());
   }, true);
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
-      $$('.dropdown.open').forEach((x) => x.classList.remove('open'));
+      closeDropdowns();
       $$('.popover').forEach((p) => p.remove());
       $$('.modal-backdrop').forEach((m) => m.remove());
     }
@@ -544,58 +552,98 @@
   function viewHome(root) {
     const d = state.data, items = d.items;
     const openTodos = items.filter((i) => i.kind === 'todo' && !i.completed);
-    const today = items.filter((i) => !i.completed && (isToday(itemWhen(i)) || isToday(i.reminderAt)))
-      .sort((a, b) => new Date(itemWhen(a) || a.createdAt) - new Date(itemWhen(b) || b.createdAt));
+    const today = items.filter((i) => !i.completed && (isToday(itemWhen(i)) || isToday(i.reminderAt)));
     const overdue = openTodos.filter(isOverdue);
-    const reminders = items.filter((i) => !i.completed && i.reminderAt && new Date(i.reminderAt) >= new Date(Date.now() - 60 * 60 * 1000))
-      .sort((a, b) => new Date(a.reminderAt) - new Date(b.reminderAt));
     const completedToday = items.filter((i) => i.completed && isToday(i.completedAt)).length;
 
     const view = el('div', 'view');
     view.innerHTML = `
-      <form class="capture surface" id="captureForm">
-        <input id="captureInput" placeholder='Capture anything. Try "pay bills tomorrow at 10 am"' autocomplete="off"/>
-        <button class="btn primary" type="submit">${icon('bolt', 14)}<span>Capture</span></button>
-      </form>
       <div class="stats">
         <div class="stat surface"><span class="stat-value">${openTodos.length}</span><span class="stat-label">Open todos</span></div>
         <div class="stat surface"><span class="stat-value">${today.length}</span><span class="stat-label">Today</span></div>
         <div class="stat surface"><span class="stat-value ${overdue.length ? 'amber-text' : ''}">${overdue.length}</span><span class="stat-label">Overdue</span></div>
         <div class="stat surface"><span class="stat-value">${completedToday}</span><span class="stat-label">Done today</span></div>
       </div>
-      <div class="grid2">
-        <section class="panel surface">
-          ${panelHead('Today', 'Timeline', `<button class="link-btn" id="openVault">Open vault</button>`)}
-          <div class="list" id="todayList"></div>
-        </section>
-        <section class="panel surface">
-          ${panelHead('Upcoming reminders', 'Reminders')}
-          <div class="list" id="remList"></div>
-        </section>
-      </div>`;
+      <div class="cal-layout" id="homeCal"></div>`;
     root.appendChild(view);
+    drawCalendar($('#homeCal', view), items);
+  }
 
-    const todayList = $('#todayList', view);
-    if (today.length) today.forEach((i) => todayList.appendChild(itemRow(i)));
-    else todayList.appendChild(emptyEl('check', 'Nothing scheduled', 'Add a todo or capture with the bar above.'));
+  // ---------- calendar (rendered inside home) ----------
+  function buildMonth(monthDate) {
+    const y = monthDate.getFullYear(), m = monthDate.getMonth();
+    const first = new Date(y, m, 1);
+    const start = new Date(y, m, 1 - first.getDay());
+    return Array.from({ length: 42 }, (_, i) => { const dd = new Date(start); dd.setDate(start.getDate() + i); return dd; });
+  }
 
-    const remList = $('#remList', view);
-    if (reminders.length) reminders.slice(0, 5).forEach((i) => remList.appendChild(itemRow(i)));
-    else remList.appendChild(emptyEl('bell', 'No reminders', 'Mention a time when creating an item.'));
+  function drawCalendar(layout, items) {
+    const d = state.data;
+    const calItems = items.filter((i) => i.calendarAt);
+    const month = state.calMonth, selected = state.calSelected;
+    layout.innerHTML = '';
 
-    $('#openVault', view).onclick = () => navigate('vault');
-    $('#captureForm', view).onsubmit = async (ev) => {
-      ev.preventDefault();
-      const input = $('#captureInput', view);
-      const text = input.value.trim();
-      if (!text) return;
-      input.value = '';
-      try {
-        const res = await api('/api/assistant', { method: 'POST', body: JSON.stringify({ text }) });
-        if (res.reply) toast(res.reply);
-        await refresh();
-      } catch (e) { toast(e.message); }
-    };
+    const left = el('section', 'panel surface calendar-panel');
+    left.innerHTML = `
+      <div class="cal-head">
+        <div><div class="eyebrow">Schedule</div><h3>${month.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}</h3></div>
+        <div class="cal-nav">
+          <button class="icon-btn" id="prevM" title="Previous month">${icon('left', 15)}</button>
+          <button class="btn ghost small" id="todayM">Today</button>
+          <button class="icon-btn" id="nextM" title="Next month">${icon('right', 15)}</button>
+        </div>
+      </div>
+      <div class="weekdays">${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((x) => `<span>${x}</span>`).join('')}</div>
+      <div class="month" id="monthGrid"></div>`;
+    layout.appendChild(left);
+    const grid = $('#monthGrid', left);
+    const byKey = {};
+    for (const it of calItems) {
+      const dd = new Date(it.calendarAt);
+      const k = `${dd.getFullYear()}-${dd.getMonth()}-${dd.getDate()}`;
+      (byKey[k] = byKey[k] || []).push(it);
+    }
+    for (const dd of buildMonth(month)) {
+      const k = `${dd.getFullYear()}-${dd.getMonth()}-${dd.getDate()}`;
+      const evs = byKey[k] || [];
+      const b = el('button', `day ${dd.getMonth() !== month.getMonth() ? 'muted' : ''} ${dd.toDateString() === selected.toDateString() ? 'selected' : ''} ${dd.toDateString() === new Date().toDateString() ? 'today' : ''}`,
+        `<span class="day-num">${dd.getDate()}</span>${evs.length ? `<span class="dots">${evs.slice(0, 3).map(() => '<i></i>').join('')}</span>` : ''}`);
+      b.onclick = () => { state.calSelected = dd; renderView(); };
+      grid.appendChild(b);
+    }
+    $('#prevM', left).onclick = () => { state.calMonth = new Date(month.getFullYear(), month.getMonth() - 1, 1); renderView(); };
+    $('#nextM', left).onclick = () => { state.calMonth = new Date(month.getFullYear(), month.getMonth() + 1, 1); renderView(); };
+    $('#todayM', left).onclick = () => { state.calMonth = new Date(); state.calSelected = new Date(); renderView(); };
+
+    const right = el('section', 'panel surface');
+    const dayItems = calItems.filter((i) => new Date(i.calendarAt).toDateString() === selected.toDateString())
+      .sort((a, b) => new Date(a.calendarAt) - new Date(b.calendarAt));
+    const g = d.google || {};
+    right.innerHTML = `
+      ${panelHead(selected.toLocaleDateString('en-IN', { day: 'numeric', month: 'long' }), selected.toLocaleDateString('en-IN', { weekday: 'long' }), '<a class="btn ghost small" href="/api/export.ics" download><span>Export .ics</span></a>')}
+      <div class="gstatus">
+        ${g.connected
+          ? `<span class="dot on"></span><span>Google Calendar connected${g.email ? ` (${esc(g.email)})` : ''}</span>`
+          : g.configured
+            ? `<span class="dot"></span><span>Google Calendar not connected</span><button class="link-btn" id="gConnect">Connect</button>`
+            : `<span class="dot"></span><span>Local calendar</span>`}
+      </div>
+      <div class="list" id="dayList"></div>`;
+    layout.appendChild(right);
+    const dl = $('#dayList', right);
+    if (dayItems.length) {
+      dayItems.forEach((it) => {
+        const r = el('div', 'row');
+        r.innerHTML = `
+          <span class="evtime">${esc(fmtTime(it.calendarAt))}</span>
+          <div class="row-main"><span class="row-title">${esc(it.title)}</span><span class="row-meta"><span>${it.kind === 'todo' ? 'Todo' : 'Note'}</span>${it.category ? `<span>${esc(it.category.name)}</span>` : ''}${it.completed ? '<span>Done</span>' : ''}</span></div>
+          <div class="row-actions"><button class="icon-btn edit" title="Edit">${icon('edit', 14)}</button></div>`;
+        $('.edit', r).onclick = () => openItemModal('edit', it);
+        dl.appendChild(r);
+      });
+    } else dl.appendChild(emptyEl('calendar', 'Nothing on this day', 'Give any item a date or time to place it here.'));
+    const gc = $('#gConnect', right);
+    if (gc) gc.onclick = () => window.open('/api/google/auth', 'clera-google', 'width=520,height=680');
   }
 
   // ---------- vault ----------
@@ -608,6 +656,9 @@
     const searchWrap = el('div', 'search-field');
     searchWrap.innerHTML = `${icon('search', 15)}<input id="vaultSearch" type="search" placeholder="Search vault" value="${esc(state.search)}"/>`;
     filter.appendChild(searchWrap);
+    const newBtn = el('button', 'btn primary small', `${icon('plus', 13)}<span>New</span>`);
+    newBtn.onclick = () => openItemModal('create');
+    filter.appendChild(newBtn);
 
     const kindSeg = segmented([
       { value: 'all', label: 'All' },
@@ -697,86 +748,6 @@
     draw();
   }
 
-  // ---------- calendar ----------
-  function buildMonth(monthDate) {
-    const y = monthDate.getFullYear(), m = monthDate.getMonth();
-    const first = new Date(y, m, 1);
-    const start = new Date(y, m, 1 - first.getDay());
-    return Array.from({ length: 42 }, (_, i) => { const dd = new Date(start); dd.setDate(start.getDate() + i); return dd; });
-  }
-
-  function viewCalendar(root) {
-    const d = state.data;
-    const items = d.items.filter((i) => i.calendarAt);
-    const month = state.calMonth, selected = state.calSelected;
-    const view = el('div', 'view');
-    root.appendChild(view);
-    const layout = el('div', 'cal-layout');
-    view.appendChild(layout);
-
-    const left = el('section', 'panel surface calendar-panel');
-    left.innerHTML = `
-      <div class="cal-head">
-        <div><div class="eyebrow">Schedule</div><h3>${month.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}</h3></div>
-        <div class="cal-nav">
-          <button class="icon-btn" id="prevM" title="Previous month">${icon('left', 15)}</button>
-          <button class="btn ghost small" id="todayM">Today</button>
-          <button class="icon-btn" id="nextM" title="Next month">${icon('right', 15)}</button>
-        </div>
-      </div>
-      <div class="weekdays">${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((x) => `<span>${x}</span>`).join('')}</div>
-      <div class="month" id="monthGrid"></div>`;
-    layout.appendChild(left);
-    const grid = $('#monthGrid', left);
-    const byKey = {};
-    for (const it of items) {
-      const dd = new Date(it.calendarAt);
-      const k = `${dd.getFullYear()}-${dd.getMonth()}-${dd.getDate()}`;
-      (byKey[k] = byKey[k] || []).push(it);
-    }
-    for (const dd of buildMonth(month)) {
-      const k = `${dd.getFullYear()}-${dd.getMonth()}-${dd.getDate()}`;
-      const evs = byKey[k] || [];
-      const b = el('button', `day ${dd.getMonth() !== month.getMonth() ? 'muted' : ''} ${dd.toDateString() === selected.toDateString() ? 'selected' : ''} ${dd.toDateString() === new Date().toDateString() ? 'today' : ''}`,
-        `<span class="day-num">${dd.getDate()}</span>${evs.length ? `<span class="dots">${evs.slice(0, 3).map(() => '<i></i>').join('')}</span>` : ''}`);
-      b.onclick = () => { state.calSelected = dd; renderView(); };
-      grid.appendChild(b);
-    }
-    $('#prevM', left).onclick = () => { state.calMonth = new Date(month.getFullYear(), month.getMonth() - 1, 1); renderView(); };
-    $('#nextM', left).onclick = () => { state.calMonth = new Date(month.getFullYear(), month.getMonth() + 1, 1); renderView(); };
-    $('#todayM', left).onclick = () => { state.calMonth = new Date(); state.calSelected = new Date(); renderView(); };
-
-    const right = el('section', 'panel surface');
-    const dayItems = items.filter((i) => new Date(i.calendarAt).toDateString() === selected.toDateString())
-      .sort((a, b) => new Date(a.calendarAt) - new Date(b.calendarAt));
-    const g = d.google || {};
-    right.innerHTML = `
-      ${panelHead(selected.toLocaleDateString('en-IN', { day: 'numeric', month: 'long' }), selected.toLocaleDateString('en-IN', { weekday: 'long' }), '<a class="btn ghost small" href="/api/export.ics" download><span>Export .ics</span></a>')}
-      <div class="gstatus">
-        ${g.connected
-          ? `<span class="dot on"></span><span>Google Calendar connected${g.email ? ` (${esc(g.email)})` : ''}</span>`
-          : g.configured
-            ? `<span class="dot"></span><span>Google Calendar not connected</span><button class="link-btn" id="gConnect">Connect</button>`
-            : `<span class="dot"></span><span>Local calendar</span>`}
-      </div>
-      <div class="list" id="dayList"></div>`;
-    layout.appendChild(right);
-    const dl = $('#dayList', right);
-    if (dayItems.length) {
-      dayItems.forEach((it) => {
-        const r = el('div', 'row');
-        r.innerHTML = `
-          <span class="evtime">${esc(fmtTime(it.calendarAt))}</span>
-          <div class="row-main"><span class="row-title">${esc(it.title)}</span><span class="row-meta"><span>${it.kind === 'todo' ? 'Todo' : 'Note'}</span>${it.category ? `<span>${esc(it.category.name)}</span>` : ''}${it.completed ? '<span>Done</span>' : ''}</span></div>
-          <div class="row-actions"><button class="icon-btn edit" title="Edit">${icon('edit', 14)}</button></div>`;
-        $('.edit', r).onclick = () => openItemModal('edit', it);
-        dl.appendChild(r);
-      });
-    } else dl.appendChild(emptyEl('calendar', 'Nothing on this day', 'Give any item a date or time to place it here.'));
-    const gc = $('#gConnect', right);
-    if (gc) gc.onclick = () => window.open('/api/google/auth', 'clera-google', 'width=520,height=680');
-  }
-
   // ---------- bin ----------
   function viewBin(root) {
     const d = state.data;
@@ -864,11 +835,8 @@
 
     const rows = [
       ['mode', 'Theme', [{ value: 'dark', label: 'Dark' }, { value: 'light', label: 'Light' }]],
-      ['accent', 'Accent', [{ value: 'emerald', label: 'Emerald', swatch: '#4fd1a5' }, { value: 'amber', label: 'Amber', swatch: '#e0b15a' }]],
-      ['surface', 'Glass', [{ value: 'clear', label: 'Clear' }, { value: 'frosted', label: 'Frosted' }, { value: 'dense', label: 'Dense' }]],
-      ['density', 'Density', [{ value: 'comfortable', label: 'Comfortable' }, { value: 'compact', label: 'Compact' }]],
+      ['accent', 'Accent', ACCENTS],
       ['radius', 'Corners', [{ value: 'sharp', label: 'Sharp' }, { value: 'medium', label: 'Soft' }, { value: 'round', label: 'Round' }]],
-      ['font', 'Typeface', [{ value: 'sans', label: 'Sans' }, { value: 'serif', label: 'Serif' }]],
       ['bg', 'Background', Object.keys(BG_LABELS).map((k) => ({ value: k, label: BG_LABELS[k] }))],
     ];
 
@@ -914,14 +882,18 @@
         const host = el('div');
         const drawControl = () => {
           host.innerHTML = '';
-          if (key === 'mode' || key === 'accent' || key === 'surface' || key === 'density' || key === 'radius' || key === 'font') {
-            host.appendChild(segmented(options.map((o) => ({ ...o, icon: o.swatch ? undefined : undefined })), cur[key], (v) => { saveAppearance({ [key]: v }); }));
+          if (key === 'mode' || key === 'accent' || key === 'radius') {
+            const seg = segmented(options, cur[key], (v) => { saveAppearance({ [key]: v }); });
+            if (key === 'accent') {
+              $$('button', seg).forEach((b, i) => { b.prepend(Object.assign(el('i', 'swatch'), { style: `background:${options[i].swatch}` })); });
+            }
+            host.appendChild(seg);
           } else {
             host.appendChild(dropdownEl(options, cur[key], (v) => { saveAppearance({ bg: v }).then(() => { drawExtra(); }); }));
           }
         };
-        drawControl();
         field.appendChild(host);
+        drawControl();
         grid.appendChild(field);
       }
       drawExtra();
@@ -1303,8 +1275,12 @@
 
   function setMicUI() {
     const mic = $('#micBtn'), stop = $('#stopBtn');
-    if (mic) mic.classList.toggle('listening', v.listening);
-    if (stop) stop.style.display = v.listening ? 'grid' : 'none';
+    if (mic) {
+      mic.classList.toggle('listening', v.listening);
+      const label = $('span', mic);
+      if (label) label.textContent = v.listening ? 'Listening...' : 'Tap to talk';
+    }
+    if (stop) stop.style.display = v.listening ? 'inline-flex' : 'none';
   }
 
   async function startVoice() {
