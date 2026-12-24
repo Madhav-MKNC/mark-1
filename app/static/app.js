@@ -348,45 +348,103 @@
   // ---------- custom controls ----------
   function closeDropdowns() {
     $$('.dropdown.open').forEach((x) => x.classList.remove('open'));
+    $$('.dropdown.open .dropdown-btn').forEach((b) => b.setAttribute('aria-expanded', 'false'));
     $$('.dropdown-menu').forEach((m) => m.remove());
   }
 
   function dropdownEl(options, value, onChange, opts = {}) {
     const wrap = el('div', 'dropdown');
-    const current = options.find((o) => o.value === value) || options[0];
-    const btn = el('button', `dropdown-btn ${opts.small ? 'small' : ''}`, `<span class="dd-label">${esc((current || {}).label || 'Select')}</span><span class="dd-chev">${icon('down', 12)}</span>`);
+    let current = options.find((o) => o.value === value) || options[0];
+    let menu = null, items = [], activeIdx = 0;
+
+    const label = el('span', 'dd-label');
+    const chev = el('span', 'dd-chev', icon('down', 12));
+    const btn = el('button', `dropdown-btn ${opts.small ? 'small' : ''}`);
     btn.type = 'button';
+    btn.setAttribute('aria-haspopup', 'listbox');
+    btn.setAttribute('aria-expanded', 'false');
+    btn.append(label, chev);
     wrap.appendChild(btn);
-    btn.onclick = (ev) => {
-      ev.stopPropagation();
-      const wasOpen = wrap.classList.contains('open');
-      closeDropdowns();
-      if (wasOpen) return;
-      wrap.classList.add('open');
-      const menu = el('div', 'dropdown-menu');
-      for (const o of options) {
-        const it = el('button', `dropdown-item ${o.value === value ? 'selected' : ''}`,
-          `<span>${o.swatch ? `<i class="swatch" style="background:${esc(o.swatch)}"></i>` : ''}${esc(o.label)}</span>${o.value === value ? icon('check', 12, 2.2) : ''}`);
-        it.type = 'button';
-        it.onclick = (e) => {
-          e.stopPropagation();
-          closeDropdowns();
-          onChange(o.value);
-        };
-        menu.appendChild(it);
-      }
-      document.body.appendChild(menu);
+
+    function setLabel() { label.textContent = (current || {}).label || 'Select'; }
+    setLabel();
+
+    function close() {
+      wrap.classList.remove('open');
+      btn.setAttribute('aria-expanded', 'false');
+      if (menu) { menu.remove(); menu = null; items = []; }
+    }
+
+    function positionMenu() {
+      if (!menu) return;
       const rect = btn.getBoundingClientRect();
-      const mw = Math.min(240, Math.max(rect.width, 180));
+      const mw = Math.min(260, Math.max(rect.width, 180));
       menu.style.width = `${mw}px`;
       const left = Math.min(Math.max(8, rect.left), window.innerWidth - mw - 8);
+      const maxH = Math.min(320, window.innerHeight - 24);
+      menu.style.maxHeight = `${maxH}px`;
+      const mh = menu.scrollHeight;
       const below = window.innerHeight - rect.bottom - 10;
-      const space = menu.scrollHeight;
-      const openUp = below < space && rect.top > below;
+      const openUp = below < mh && rect.top > below;
       menu.style.left = `${left}px`;
-      if (openUp) menu.style.top = `${Math.max(8, rect.top - Math.min(space, 300) - 6)}px`;
-      else menu.style.top = `${rect.bottom + 6}px`;
-      menu.style.maxHeight = `${Math.min(300, (openUp ? rect.top : below) - 16)}px`;
+      menu.style.top = openUp ? `${Math.max(8, rect.top - Math.min(mh, maxH) - 6)}px` : `${rect.bottom + 6}px`;
+    }
+
+    function highlight(i) {
+      if (!items.length) return;
+      activeIdx = (i + items.length) % items.length;
+      items.forEach((it, idx) => it.classList.toggle('kb-focus', idx === activeIdx));
+      items[activeIdx].scrollIntoView({ block: 'nearest' });
+    }
+
+    function choose(o) {
+      if (!o) return;
+      current = o;
+      setLabel();
+      close();
+      onChange(o.value);
+    }
+
+    function open() {
+      closeDropdowns();
+      wrap.classList.add('open');
+      btn.setAttribute('aria-expanded', 'true');
+      menu = el('div', 'dropdown-menu');
+      menu.setAttribute('role', 'listbox');
+      items = options.map((o) => {
+        const it = el('button', `dropdown-item ${o.value === current.value ? 'selected' : ''}`);
+        it.type = 'button';
+        it.setAttribute('role', 'option');
+        it.setAttribute('aria-selected', o.value === current.value ? 'true' : 'false');
+        it.innerHTML = `<span>${o.swatch ? `<i class="swatch" style="background:${esc(o.swatch)}"></i>` : ''}${esc(o.label)}</span>${o.value === current.value ? icon('check', 12, 2.2) : ''}`;
+        it.onclick = (e) => { e.stopPropagation(); choose(o); };
+        menu.appendChild(it);
+        return it;
+      });
+      document.body.appendChild(menu);
+      positionMenu();
+      highlight(Math.max(0, options.findIndex((o) => o.value === current.value)));
+    }
+
+    btn.onclick = (ev) => {
+      ev.stopPropagation();
+      if (wrap.classList.contains('open')) { close(); return; }
+      open();
+    };
+    btn.onkeydown = (ev) => {
+      const isOpen = wrap.classList.contains('open');
+      if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+        ev.preventDefault();
+        if (!isOpen) { open(); return; }
+        highlight(activeIdx + (ev.key === 'ArrowDown' ? 1 : -1));
+      } else if (ev.key === 'Enter' || ev.key === ' ') {
+        if (isOpen) { ev.preventDefault(); choose(options[activeIdx]); }
+      } else if (ev.key === 'Escape' && isOpen) {
+        ev.preventDefault();
+        close();
+      } else if (ev.key === 'Tab') {
+        close();
+      }
     };
     return wrap;
   }
@@ -490,6 +548,11 @@
     if (!e.target.closest('.dropdown') && !e.target.closest('.dropdown-menu')) closeDropdowns();
     if (!e.target.closest('.popover') && !e.target.closest('.dt-btn')) $$('.popover').forEach((p) => p.remove());
   }, true);
+  window.addEventListener('scroll', (e) => {
+    if (e.target && e.target.closest && e.target.closest('.dropdown-menu')) return;
+    closeDropdowns();
+  }, true);
+  window.addEventListener('resize', () => closeDropdowns());
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       closeDropdowns();
@@ -820,139 +883,237 @@
     const d = state.data;
     const view = el('div', 'view');
     root.appendChild(view);
+    let cur = { ...appearance() };
+    let saveTimer = null;
+    let pendingPatch = {};
 
-    // Appearance
-    const a = appearance();
-    const appSec = el('section', 'panel surface settings-panel');
-    appSec.innerHTML = `
-      <div class="panel-head"><div class="eyebrow">Appearance</div><h3>Look and feel</h3></div>
-      <div class="appearance-grid" id="appearanceGrid"></div>
-      <div class="appearance-extra" id="appearanceExtra"></div>`;
-    view.appendChild(appSec);
-    const grid = $('#appearanceGrid', appSec);
-    const extra = $('#appearanceExtra', appSec);
-    let cur = { ...a };
-
-    const rows = [
-      ['mode', 'Theme', [{ value: 'dark', label: 'Dark' }, { value: 'light', label: 'Light' }]],
-      ['accent', 'Accent', ACCENTS],
-      ['radius', 'Corners', [{ value: 'sharp', label: 'Sharp' }, { value: 'medium', label: 'Soft' }, { value: 'round', label: 'Round' }]],
-      ['bg', 'Background', Object.keys(BG_LABELS).map((k) => ({ value: k, label: BG_LABELS[k] }))],
-    ];
-
-    async function saveAppearance(patch) {
+    function persist(patch) {
+      Object.assign(pendingPatch, patch);
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(async () => {
+        const body = pendingPatch;
+        pendingPatch = {};
+        try {
+          const res = await api('/api/settings', { method: 'PATCH', body: JSON.stringify({ appearance: body }) });
+          if (state.data) {
+            state.data.settings = { ...(state.data.settings || {}), ...res, appearance: { ...(state.data.settings?.appearance || {}), ...(res?.appearance || {}) } };
+          }
+        } catch (e) { toast(e.message); }
+      }, 100);
+    }
+    function saveAppearance(patch) {
       cur = { ...cur, ...patch };
       applyAppearance(cur);
-      try {
-        const res = await api('/api/settings', { method: 'PATCH', body: JSON.stringify({ appearance: patch }) });
-        if (state.data) state.data.settings = res;
-      } catch (e) { toast(e.message); }
+      persist(patch);
     }
 
-    function drawExtra() {
-      extra.innerHTML = '';
-      if (cur.bg === 'custom') {
-        const box = el('div', 'custom-bg');
-        box.innerHTML = `
-          <div class="custom-bg-preview" style="${cur.customBg ? `background-image:url('${esc(cur.customBg)}')` : ''}"></div>
-          <div class="custom-bg-controls">
-            <input id="bgUrl" placeholder="Paste image URL" value="${cur.customBg && !cur.customBg.startsWith('data:') ? esc(cur.customBg) : ''}"/>
-            <label class="btn ghost small"><span>Upload image</span><input id="bgFile" type="file" accept="image/*" hidden/></label>
-            ${cur.customBg ? `<button class="btn ghost small danger" id="bgClear">Remove</button>` : ''}
-          </div>`;
-        extra.appendChild(box);
-        $('#bgUrl', box).onchange = (e) => { const v = e.target.value.trim(); saveAppearance({ customBg: v }).then(drawExtra); };
-        $('#bgClear', box)?.addEventListener('click', () => saveAppearance({ customBg: '' }).then(drawExtra));
-        $('#bgFile', box).onchange = (e) => {
-          const file = e.target.files?.[0];
-          if (!file) return;
-          if (file.size > 2.5 * 1024 * 1024) { toast('Image must be under 2.5 MB'); return; }
-          const reader = new FileReader();
-          reader.onload = () => saveAppearance({ customBg: String(reader.result) }).then(drawExtra);
-          reader.readAsDataURL(file);
-        };
-      }
-    }
+    // Appearance
+    const appSec = el('section', 'panel surface settings-panel');
+    appSec.innerHTML = `
+      <div class="panel-head"><div><div class="eyebrow">Appearance</div><h3>Look and feel</h3></div></div>
+      <div class="setting-block">
+        <div class="setting-label">Theme</div>
+        <div class="theme-cards" id="themeCards"></div>
+      </div>
+      <div class="setting-block">
+        <div class="setting-label">Accent</div>
+        <div class="accent-grid" id="accentGrid"></div>
+      </div>
+      <div class="setting-block">
+        <div class="setting-label">Corners</div>
+        <div id="cornerSeg"></div>
+      </div>
+      <div class="setting-block">
+        <div class="setting-label">Background</div>
+        <div class="bg-grid" id="bgGrid"></div>
+        <div id="bgCustom"></div>
+      </div>`;
+    view.appendChild(appSec);
 
-    function drawGrid() {
-      grid.innerHTML = '';
-      for (const [key, label, options] of rows) {
-        const field = el('div', 'field');
-        field.innerHTML = `<span class="field-label">${label}</span>`;
-        const host = el('div');
-        const drawControl = () => {
-          host.innerHTML = '';
-          if (key === 'mode' || key === 'accent' || key === 'radius') {
-            const seg = segmented(options, cur[key], (v) => { saveAppearance({ [key]: v }); });
-            if (key === 'accent') {
-              $$('button', seg).forEach((b, i) => { b.prepend(Object.assign(el('i', 'swatch'), { style: `background:${options[i].swatch}` })); });
+    const themeHost = $('#themeCards', appSec);
+    [['dark', 'Dark'], ['light', 'Light']].forEach(([val, label]) => {
+      const b = el('button', `theme-card ${cur.mode === val ? 'active' : ''}`, `<span class="theme-thumb ${val}"></span><span>${label}</span>`);
+      b.type = 'button';
+      b.onclick = () => {
+        $$('.theme-card', themeHost).forEach((x) => x.classList.toggle('active', x === b));
+        saveAppearance({ mode: val });
+      };
+      themeHost.appendChild(b);
+    });
+
+    const accentHost = $('#accentGrid', appSec);
+    ACCENTS.forEach((a) => {
+      const b = el('button', `accent-btn ${cur.accent === a.value ? 'active' : ''}`, `<i class="accent-dot" style="background:${a.swatch}"></i><span>${esc(a.label)}</span>`);
+      b.type = 'button';
+      b.title = a.label;
+      b.onclick = () => {
+        $$('.accent-btn', accentHost).forEach((x) => x.classList.toggle('active', x === b));
+        saveAppearance({ accent: a.value });
+      };
+      accentHost.appendChild(b);
+    });
+
+    $('#cornerSeg', appSec).appendChild(segmented([
+      { value: 'sharp', label: 'Sharp' },
+      { value: 'medium', label: 'Soft' },
+      { value: 'round', label: 'Round' },
+    ], cur.radius, (v) => saveAppearance({ radius: v })));
+
+    const bgHost = $('#bgGrid', appSec);
+    const bgCustom = $('#bgCustom', appSec);
+    const bgKeys = Object.keys(BG_LABELS);
+    bgKeys.forEach((key) => {
+      const b = el('button', `bg-tile ${cur.bg === key ? 'active' : ''}`, `<span class="bg-thumb bg-thumb-${key}"></span><span class="bg-name">${esc(BG_LABELS[key])}</span>`);
+      b.type = 'button';
+      b.onclick = () => {
+        $$('.bg-tile', bgHost).forEach((x) => x.classList.toggle('active', x === b));
+        saveAppearance({ bg: key });
+        drawCustomBg();
+      };
+      bgHost.appendChild(b);
+    });
+
+    function drawCustomBg() {
+      bgCustom.innerHTML = '';
+      if (cur.bg !== 'custom') return;
+      const box = el('div', 'custom-bg');
+      box.innerHTML = `
+        <div class="custom-bg-preview" style="${cur.customBg ? `background-image:url('${esc(cur.customBg)}')` : ''}"></div>
+        <div class="custom-bg-controls">
+          <input id="bgUrl" placeholder="Paste image URL" value="${cur.customBg && !cur.customBg.startsWith('data:') ? esc(cur.customBg) : ''}"/>
+          <label class="btn ghost small"><span>Upload image</span><input id="bgFile" type="file" accept="image/*" hidden/></label>
+          ${cur.customBg ? `<button class="btn ghost small danger" id="bgClear">Remove</button>` : ''}
+        </div>`;
+      bgCustom.appendChild(box);
+      $('#bgUrl', box).onchange = (e) => { saveAppearance({ customBg: e.target.value.trim() }); drawCustomBg(); };
+      $('#bgClear', box)?.addEventListener('click', () => { saveAppearance({ customBg: '' }); drawCustomBg(); });
+      $('#bgFile', box).onchange = (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        if (file.size > 4 * 1024 * 1024) { toast('Image must be under 4 MB'); return; }
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const max = 1920;
+            let w = img.width, h = img.height;
+            if (w > max || h > max) {
+              const s = max / Math.max(w, h);
+              w = Math.round(w * s); h = Math.round(h * s);
             }
-            host.appendChild(seg);
-          } else {
-            host.appendChild(dropdownEl(options, cur[key], (v) => { saveAppearance({ bg: v }).then(() => { drawGrid(); }); }));
-          }
+            const canvas = document.createElement('canvas');
+            canvas.width = w; canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            let data = String(reader.result);
+            try { data = canvas.toDataURL('image/jpeg', 0.82); } catch {}
+            saveAppearance({ customBg: data });
+            drawCustomBg();
+          };
+          img.onerror = () => { saveAppearance({ customBg: String(reader.result) }); drawCustomBg(); };
+          img.src = String(reader.result);
         };
-        field.appendChild(host);
-        drawControl();
-        grid.appendChild(field);
-      }
-      drawExtra();
+        reader.readAsDataURL(file);
+      };
     }
-    drawGrid();
+    drawCustomBg();
 
     // Collections (part of settings)
     const orgSec = el('section', 'panel surface settings-panel');
     orgSec.innerHTML = `${panelHead('Collections', 'Organize', '<span class="note-inline">Folders, categories, priorities</span>')}<div class="org-grid" id="orgGrid"></div>`;
     view.appendChild(orgSec);
     const og = $('#orgGrid', orgSec);
-    const groups = [['folders', 'Folders', d.folders], ['categories', 'Categories', d.categories], ['priorities', 'Priorities', d.priorities]];
-    for (const [kind, title, list] of groups) {
-      const g = el('div', 'entity-group');
-      const singular = title.toLowerCase().slice(0, -1);
-      g.innerHTML = `
-        <div class="entity-title">${title}</div>
-        <div class="entity-list">
-          ${list.map((e) => `
-            <span class="chip" data-id="${esc(e.id)}">
-              <i class="swatch" style="background:${esc(e.color)}"></i>
-              <span class="chip-name">${esc(e.name)}</span>
-              <button class="chip-btn rename" title="Rename">${icon('edit', 10)}</button>
-              <button class="chip-btn remove" title="Delete">${icon('close', 10)}</button>
-            </span>`).join('') || '<span class="note-inline">None yet</span>'}
-        </div>
-        <form class="entity-add"><input placeholder="New ${esc(singular)}" autocomplete="off"/><button type="submit" class="btn primary small">${icon('plus', 13)}<span>Add</span></button></form>`;
-      $$('.chip', g).forEach((chip) => {
-        const id = chip.dataset.id;
-        $('.remove', chip).onclick = async () => {
-          const ok = await confirmDialog({ title: `Delete ${singular}?`, text: 'Items keep their data but lose this label.', confirm: 'Delete', danger: true });
-          if (!ok) return;
-          try { await api(`/api/entities/${kind}/${id}`, { method: 'DELETE' }); toast('Deleted'); await refresh(); } catch (e) { toast(e.message); }
-        };
-        $('.rename', chip).onclick = () => {
-          const nameEl = $('.chip-name', chip);
-          const input = el('input', 'chip-input');
-          input.value = nameEl.textContent;
-          nameEl.replaceWith(input);
-          input.focus();
-          input.select();
-          const commit = async () => {
-            const v = input.value.trim();
-            if (!v || v === nameEl.textContent) { input.replaceWith(nameEl); return; }
-            try { await api(`/api/entities/${kind}/${id}`, { method: 'PATCH', body: JSON.stringify({ name: v }) }); await refresh(); } catch (e) { toast(e.message); input.replaceWith(nameEl); }
-          };
-          input.onblur = commit;
-          input.onkeydown = (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); input.blur(); } if (ev.key === 'Escape') { input.onblur = null; input.replaceWith(nameEl); } };
-        };
+    const groups = [
+      ['folders', 'Folders', 'folder', 'folderId'],
+      ['categories', 'Categories', 'category', 'categoryId'],
+      ['priorities', 'Priorities', 'priority', 'priorityId'],
+    ];
+
+    function localEntityRename(kind, id, name) {
+      const singular = kind.slice(0, -1);
+      [...d.items, ...d.bin].forEach((it) => {
+        if (it[singular] && it[singular].id === id) it[singular] = { ...it[singular], name };
       });
-      g.querySelector('form').onsubmit = async (ev) => {
-        ev.preventDefault();
-        const input = g.querySelector('input');
-        const name = input.value.trim();
-        if (!name) return;
-        try { await api(`/api/entities/${kind}`, { method: 'POST', body: JSON.stringify({ name }) }); input.value = ''; await refresh(); } catch (e) { toast(e.message); }
-      };
-      og.appendChild(g);
     }
+    function localEntityDelete(kind, id) {
+      const singular = kind.slice(0, -1);
+      const prop = `${singular}Id`;
+      [...d.items, ...d.bin].forEach((it) => {
+        if (it[prop] === id) { it[prop] = null; it[singular] = null; }
+      });
+    }
+
+    function drawOrg() {
+      og.innerHTML = '';
+      for (const [kind, title, singular, prop] of groups) {
+        const list = d[kind] || [];
+        const g = el('div', 'entity-group');
+        g.innerHTML = `
+          <div class="entity-title">${title}</div>
+          <div class="entity-list">
+            ${list.map((e) => `
+              <span class="chip" data-id="${esc(e.id)}">
+                <i class="swatch" style="background:${esc(e.color)}"></i>
+                <span class="chip-name">${esc(e.name)}</span>
+                <button class="chip-btn rename" title="Rename">${icon('edit', 10)}</button>
+                <button class="chip-btn remove" title="Delete">${icon('close', 10)}</button>
+              </span>`).join('') || '<span class="note-inline">None yet</span>'}
+          </div>
+          <form class="entity-add"><input placeholder="New ${esc(singular)}" autocomplete="off"/><button type="submit" class="btn primary small">${icon('plus', 13)}<span>Add</span></button></form>`;
+        $$('.chip', g).forEach((chip) => {
+          const id = chip.dataset.id;
+          $('.remove', chip).onclick = async () => {
+            const ok = await confirmDialog({ title: `Delete ${singular}?`, text: 'Items keep their data but lose this label.', confirm: 'Delete', danger: true });
+            if (!ok) return;
+            try {
+              await api(`/api/entities/${kind}/${id}`, { method: 'DELETE' });
+              d[kind] = d[kind].filter((e) => e.id !== id);
+              localEntityDelete(kind, id);
+              toast('Deleted');
+              drawOrg();
+            } catch (e) { toast(e.message); }
+          };
+          $('.rename', chip).onclick = () => {
+            const nameEl = $('.chip-name', chip);
+            const input = el('input', 'chip-input');
+            input.value = nameEl.textContent;
+            nameEl.replaceWith(input);
+            input.focus();
+            input.select();
+            const commit = async () => {
+              if (!input.isConnected) return;
+              const v = input.value.trim();
+              if (!v || v === nameEl.textContent) { input.replaceWith(nameEl); return; }
+              try {
+                const updated = await api(`/api/entities/${kind}/${id}`, { method: 'PATCH', body: JSON.stringify({ name: v }) });
+                d[kind] = d[kind].map((e) => (e.id === id ? { ...e, ...updated } : e));
+                localEntityRename(kind, id, v);
+                drawOrg();
+              } catch (e) { toast(e.message); input.replaceWith(nameEl); }
+            };
+            input.onblur = commit;
+            input.onkeydown = (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); input.blur(); } if (ev.key === 'Escape') { input.onblur = null; input.replaceWith(nameEl); } };
+          };
+        });
+        const form = g.querySelector('form');
+        form.onsubmit = async (ev) => {
+          ev.preventDefault();
+          const input = form.querySelector('input');
+          const name = input.value.trim();
+          if (!name) return;
+          input.value = '';
+          try {
+            const created = await api(`/api/entities/${kind}`, { method: 'POST', body: JSON.stringify({ name }) });
+            d[kind].push(created);
+            drawOrg();
+            const inputs = $$('.entity-add input', og);
+            const idx = groups.findIndex((x) => x[0] === kind);
+            inputs[idx]?.focus();
+          } catch (e) { toast(e.message); input.value = name; }
+        };
+        og.appendChild(g);
+      }
+    }
+    drawOrg();
 
     // Account
     const accSec = el('section', 'panel surface settings-panel');
