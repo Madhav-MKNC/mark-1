@@ -329,27 +329,31 @@ def google_auth(user):
     if not google.calendar_configured():
         return jsonify({"error": "Google OAuth not configured in .env"}), 400
     redirect_uri = google.calendar_redirect_uri(request)
-    state = google.make_state({"redirectUri": redirect_uri, "userId": user["id"], "type": "calendar"})
+    state = google.make_state({
+        "redirectUri": redirect_uri, "userId": user["id"], "type": "calendar",
+        "returnTo": google.base_origin(request),
+    })
     return redirect(google.calendar_auth_url(state, redirect_uri))
 
 
 @api.get("/api/google/callback")
 def google_callback():
+    return_to = google.base_origin(request)
     try:
         state = google.read_state(request.args.get("state"))
         code = request.args.get("code")
+        if request.args.get("error"):
+            raise RuntimeError(request.args.get("error"))
         if not code or not state or state.get("type") != "calendar":
             raise RuntimeError("Invalid or expired Google state")
+        return_to = state.get("returnTo") or return_to
         google.exchange_calendar_code(state["userId"], code, state.get("redirectUri") or google.calendar_redirect_uri(request))
-        result = google.sync_all(state["userId"])
-        return f'''<!doctype html><html><body style="font-family:system-ui;background:#08090b;color:#f4f1ea;padding:32px">
-          <h3>Google Calendar connected</h3>
-          <p>Synced {result['synced']}/{result['total']} scheduled items.</p>
-          <script>
-            try {{ if (window.opener) {{ window.opener.location.reload(); window.close(); }} else {{ setTimeout(() => location.href = '/?google=connected', 900); }} }} catch (e) {{ location.href = '/?google=connected'; }}
-          </script></body></html>'''
+        import threading
+        threading.Thread(target=google.sync_all, args=(state["userId"],), daemon=True).start()
+        return redirect(return_to.rstrip("/") + "/?google=connected")
     except Exception as exc:
-        return f"Google connection failed: {exc}", 500
+        print("Google Calendar connect failed:", exc)
+        return redirect(return_to.rstrip("/") + "/?google=error")
 
 
 @api.post("/api/google/sync")

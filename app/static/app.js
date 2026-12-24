@@ -182,6 +182,12 @@
       applyAppearance(appearance());
       renderShell();
       startReminderLoop();
+      const params = new URLSearchParams(location.search);
+      const g = params.get('google');
+      if (g) {
+        toast(g === 'connected' ? 'Google Calendar connected' : 'Google Calendar connection failed');
+        history.replaceState(null, '', location.pathname);
+      }
     } catch (err) {
       if (err.status === 401) renderSignIn();
       else {
@@ -686,7 +692,7 @@
       ${panelHead(selected.toLocaleDateString('en-IN', { day: 'numeric', month: 'long' }), selected.toLocaleDateString('en-IN', { weekday: 'long' }), '<a class="btn ghost small" href="/api/export.ics" download><span>Export .ics</span></a>')}
       <div class="gstatus">
         ${g.connected
-          ? `<span class="dot on"></span><span>Google Calendar connected${g.email ? ` (${esc(g.email)})` : ''}</span>`
+          ? `<span class="dot on"></span><span>Google Calendar connected${g.email ? ` (${esc(g.email)})` : ''}</span><button class="link-btn" id="gDisconnect">Disconnect</button>`
           : g.configured
             ? `<span class="dot"></span><span>Google Calendar not connected</span><button class="link-btn" id="gConnect">Connect</button>`
             : `<span class="dot"></span><span>Local calendar</span>`}
@@ -706,7 +712,13 @@
       });
     } else dl.appendChild(emptyEl('calendar', 'Nothing on this day', 'Give any item a date or time to place it here.'));
     const gc = $('#gConnect', right);
-    if (gc) gc.onclick = () => window.open('/api/google/auth', 'clera-google', 'width=520,height=680');
+    if (gc) gc.onclick = () => { location.href = '/api/google/auth'; };
+    const gd = $('#gDisconnect', right);
+    if (gd) gd.onclick = async () => {
+      const ok = await confirmDialog({ title: 'Disconnect Google Calendar?', text: 'Future items will stay local only.', confirm: 'Disconnect', danger: true });
+      if (!ok) return;
+      try { await api('/api/google/disconnect', { method: 'POST' }); toast('Google Calendar disconnected'); await refresh(); } catch (e) { toast(e.message); }
+    };
   }
 
   // ---------- vault ----------

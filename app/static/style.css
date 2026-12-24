@@ -517,6 +517,7 @@ html[data-theme="light"] .btn.danger { color: #9a5b12; }
 .dots { display: flex; gap: 3px; height: 4px; }
 .dots i { width: 4px; height: 4px; border-radius: 50%; background: var(--accent); }
 .gstatus { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--fg-muted); padding: 8px 10px; border-radius: calc(var(--radius) * 0.5); border: 1px solid var(--line); background: color-mix(in srgb, var(--fg) 3%, transparent); }
+.gstatus .link-btn { margin-left: auto; }
 .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--fg-faint); flex: none; }
 .dot.on { background: var(--accent); box-shadow: 0 0 10px var(--accent); }
 
